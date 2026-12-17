@@ -1,6 +1,6 @@
 # film-academy
 
-A Claude Code skill for making product, demo and launch films the way a build system makes software. The film is a web page; a headless Chromium films it frame by frame; ffmpeg joins it; the music is cut on bar lines and normalised to -14 LUFS; a gate refuses a cut that got slower or deader than the last one. What you say about the film is stored word for word and has to be answered before a cut passes.
+A Claude Code skill for making product, demo, explainer and launch films the way a build system makes software. The film is a web page; headless Chromium films it frame by frame (GPU `h264_nvenc` when available, with automatic `libx264` CPU fallback); ffmpeg joins it and verifies the final duration; sound is either clean voice/SFX (`--no-music`) or bar-line music normalised to -14 LUFS; a watching critic scans every frame and every 50 ms of audio for held stills, stray flashes, and edit seams; a typed shot-list check keeps generated B-roll separate from crisp UI/text; and a numeric gate + verbatim owner notes decide when a cut is ready.
 
 ![example film](docs/example.gif)
 
@@ -26,7 +26,7 @@ You can run the commands yourself, but the intended way is to **tell Claude Code
 |---|---|---|
 | 1. Describe | Name, the **one promise** (a sentence), the proof you really have (2-4 facts, a real number if you have one), the one ask (a URL). | Give real facts. The film will show what you give it, so do not give claims you cannot back. |
 | 2. Start | `film.py new "<name>" --promise "..." --points "Label=value\|Label=value" --number "40%" --url ...` writes `films/<slug>/film.json` and the page. | None. |
-| 3. Build | `film.py make films/<slug>` renders the page, mixes the sound, runs the gate. Every make is a numbered build (`v1`, `v2`, ...); each is gated against the one before. | Wait about as long as the film is long. |
+| 3. Build | `film.py make films/<slug>` validates `shots.json` (if present), renders the page, mixes the sound, runs the frame+audio defect scan (`watch`), and runs the gate. Every make is a numbered build (`v1`, `v2`, ...); each is gated against the one before. Add `--no-music` for clean SFX/voice-only sound. | Wait about as long as the film is long. |
 | 4. Look | `film.py sheet <film> sheet.jpg` puts one frame per second on one image. Claude looks at it (it cannot play video); you watch the mp4. | **Watch the film.** |
 | 5. Say what is wrong | `film.py note "the middle drags" --source "me, today"`. Your exact words are kept. | **This is the step that makes the film good.** |
 | 6. Fix and rebuild | Claude changes `film.json` or `film.html`, ticks each note with where it is answered (`film.py tick N1 --film <mp4> --where 0:04`), runs `make` again. The gate stops a build that is slower or more static than the last, or that leaves a note unanswered. | Repeat 4-6 until you would post it. |
@@ -54,13 +54,15 @@ Only record what you may publish. Frames of your own app are yours; third-party 
 
 | Piece | What it does |
 |---|---|
-| `film.py new / make` | The one-command start and the numbered, gated build. |
-| `film.py render / stills` | Your HTML page defines `window.seek(t)`; N Chromium workers film slices; ffmpeg encodes; slices join without re-encoding. A missing asset or crashed worker fails the render. |
-| `film.py mix` | Cuts a track you supply on bar lines (`plan.json`), puts sound effects on the page's own cues, two-pass loudnorm to -14 LUFS / -1 dBTP, measures the result. |
+| `film.py new / make` | One-command start (`--no-music` for clean SFX/voice-only sound) and numbered, watched, gated builds (`--master`, `--cpu`). |
+| `film.py shots` | Validates a typed shot list (`REAL-UI`, `MOTION`, `OMNI`, `HYBRID`): enforces 3–10 s bounds on generated B-roll, rejects product text/numbers inside generated prompts, requires a `layer` on `HYBRID`, and warns above 40% generated share. |
+| `film.py render / stills` | Your HTML page defines `window.seek(t)`; N Chromium workers film slices with GPU `h264_nvenc` (auto-falling back to `libx264`); slices join without re-encoding and output duration is checked so truncated renders fail cleanly. |
+| `film.py mix` | Cuts a track you supply on bar lines (`plan.json`), or mixes SFX/voice cues alone (`--no-music`), two-pass loudnorm to -14 LUFS / -1 dBTP, and measures the result. |
 | `film.py join` | Parts rendered separately (so several people or agents build in parallel) joined with dissolves; cues move onto the whole clock. |
-| `film.py gate / measure` | Mean shot length, share of static frames, words per card (cards from the page, tesseract, or a cards file) against the previous cut and reference films you supply; cut-craft limits (bursts, cuts on every beat). Exit 5 on a stop, 6 on an unanswered note. |
+| `film.py watch` | Scans every frame and every 50 ms of audio for held stills (>1.5 s / >2.0 s material), stray-frame flashes, sub-0.6 s shot bursts, unreadable fast sections, flat-grey holds, audio dropouts, level jumps, spectral edit seams, and clipping. |
+| `film.py gate / measure` | Mean shot length, share of static frames, words per card (from page, tesseract, or cards file) against the previous cut and reference films (with reference rank summary); cut-craft limits. Exit 5 on a stop, 6 on an unanswered note, 10 on a shot-list error. |
 | `film.py note / tick / notes` | Your words, verbatim, tied to the exact film file by hash. |
-| `playbook.md` | 43 sourced techniques from editors, motion designers, studios and ad research, plus the gate's numbers. |
+| `playbook.md` | 47 techniques (43 sourced editor/studio rules + 4 pipeline craft rules) and the gate's numbers. |
 
 ## Licences and what is not here
 

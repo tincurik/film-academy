@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .util import probe
+from .util import NO_WINDOW, probe
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 SLOWER = 1.05        # the new mean shot may be at most 5% longer than the previous cut's
@@ -23,7 +23,7 @@ MF, W, H = 12, 80, 45  # motion is read at 12 fps on an 80x45 grey picture
 
 
 def _run(cmd):
-    return subprocess.run([str(c) for c in cmd], capture_output=True)
+    return subprocess.run([str(c) for c in cmd], capture_output=True, creationflags=NO_WINDOW)
 
 
 def scene_cuts(film, thr=0.3):
@@ -171,6 +171,18 @@ def cut_checks(m, bpm=None):
         if best + 1 > lim["cut_every_beat"]["max_run"]:
             fails.append(f"{best + 1} cuts in a row one beat apart: {lim['cut_every_beat']['why']}")
     return fails, warns
+
+
+def ref_rank_summary(new, refs):
+    """Rank of `new` relative to reference films on static share and shot pace (1 = best)."""
+    if not refs:
+        return None
+    pool = [new] + list(refs)
+    by_static = sorted(pool, key=lambda r: (r["static_share"] is None, r["static_share"] if r["static_share"] is not None else 9.0))
+    by_pace = sorted(pool, key=lambda r: r["mean_shot_s"])
+    r_static = by_static.index(new) + 1
+    r_pace = by_pace.index(new) + 1
+    return f"vs {len(refs)} ref(s): static rank #{r_static}/{len(pool)}, pace rank #{r_pace}/{len(pool)}"
 
 
 def table(rows):

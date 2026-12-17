@@ -15,18 +15,18 @@ import json
 import re
 import subprocess
 
-from .util import duration
+from .util import NO_WINDOW, duration
 from pathlib import Path
 
 
 def run(cmd):
-    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, creationflags=NO_WINDOW)
 
 
 def loudness(path):
     e = run(["ffmpeg", "-hide_banner", "-i", path, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]).stderr
     tail = e[e.rfind("Summary:"):]
-    g = lambda k: float(re.search(k + r":\s+(-?[\d.]+)", tail).group(1))
+    g = lambda k: (lambda m: float(m.group(1)) if m else None)(re.search(k + r":\s+(-?[\d.]+)", tail))
     return {"lufs": g("I"), "lra": g("LRA"), "peak_dbfs": g("Peak")}
 
 
@@ -65,7 +65,7 @@ def mix(film, out, plan, music=None, sfx_dir=None, cues=None):
         n += 1
     if not labels:
         raise SystemExit("nothing to mix: give --music with a plan 'music' list, or hits / cues")
-    f.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0[pre]")
+    f.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0,apad=whole_dur={dur:.3f}[pre]")
     pre = out.with_suffix(".pre.wav")
     r = run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", ";".join(f), "-map", "[pre]", "-t", f"{dur:.3f}", pre])
     assert r.returncode == 0, r.stderr

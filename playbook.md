@@ -1,6 +1,6 @@
 # Film craft playbook
 
-43 techniques for product, launch and brand films, distilled from motion designers, editors, studios, ad research and papers (each claim keeps its source link). Use it at three points: **before** you write the film (structure, one promise, references), **while** you build (picture, editing, sound), **at the gate** (the numbers at the end of this file). Vendor blogs sell video work, so their numbers are their own; a rule here leans on them only where a maker or a study says the same.
+47 techniques for product, launch and brand films (43 sourced from motion designers, editors, studios, ad research and papers, plus 4 pipeline craft rules verified in production). Use it at three points: **before** you write the film (structure, one promise, references), **while** you build (picture, editing, sound), **at the gate** (the numbers at the end of this file). Vendor blogs sell video work, so their numbers are their own; a rule here leans on them only where a maker or a study says the same.
 
 ## Index
 
@@ -47,6 +47,10 @@
 41. [AI products: show the agent working and what it made](#41-ai-products-show-the-agent-working-and-what-it-made)
 42. [AI products: real output, checked before release](#42-ai-products-real-output-checked-before-release)
 43. [AI products: no robots, brains or neon](#43-ai-products-no-robots-brains-or-neon)
+44. [Typed shots: keep generated video away from product text and UI](#44-typed-shots-keep-generated-video-away-from-product-text-and-ui)
+45. [Scan every frame and every 50 ms of sound before human review](#45-scan-every-frame-and-every-50-ms-of-sound-before-human-review)
+46. [Clean audio first: do not force background music when voice or SFX carries it](#46-clean-audio-first-do-not-force-background-music-when-voice-or-sfx-carries-it)
+47. [Verify rendered duration and compare blind against references](#47-verify-rendered-duration-and-compare-blind-against-references)
 
 ## Structure: what the film says and in what order
 
@@ -364,6 +368,24 @@ Keep AI from being the visual hero: no neural-network stock, gradient blobs, rob
 
 - "A big part of the idea was to make the agents feel active without turning AI itself into the visual hero." (Wix Motion Studio (Elior Karmani, motion design lead), [source](https://www.stashmedia.tv/?p=122261))
 - "Stock graphics of neural networks, generic gradient blobs, a robot face: none of that signals that your agent works." (AutoAE (author Keston Collins), [source](https://autoae.online/blog/how-to-make-ai-agent-launch-video-without-after-effects))
+
+## Pipeline craft (verified in production)
+
+### 44. Typed shots: keep generated video away from product text and UI
+
+Classify every shot before rendering as `REAL-UI`, `MOTION`, `OMNI` (generated B-roll, 3-10 s), or `HYBRID` (generated plate + `REAL-UI`/`MOTION` overlay), and validate with `film.py shots`. Generative video models still garble small UI labels and numbers; every real word, metric and interface belongs in `REAL-UI`, `MOTION`, or the top layer of a `HYBRID` shot, and generated footage stays under 40% of runtime so the real product stays central.
+
+### 45. Scan every frame and every 50 ms of sound before human review
+
+1 fps contact sheets miss split-second stray frames, 2-second dead holds, stuttering motion, and abrupt music splices. Run `film.py watch` on every build to catch material frame and audio defects mechanically before showing the cut to a human reviewer.
+
+### 46. Clean audio first: do not force background music when voice or SFX carries it
+
+For technical explainers, walk-throughs, and product replays, crisp narration or restrained UI sound effects (`--no-music`) often beat generic background music. Only add BGM when the brief asks for it or the edit is built around a real track's bar grid.
+
+### 47. Verify rendered duration and compare blind against references
+
+Parallel slice renders can silently drop a segment if an encoder session fails; always check the stitched file's duration against the timeline (built into `academy/render.py`), and measure each cut against both the previous build and 2+ reference films (`film.py gate --against prev.mp4 --refs ...`).
 
 ## The gate's numbers
 
